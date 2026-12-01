@@ -1,0 +1,32 @@
+# Desktop builds and the web build (bin/Release/net10.0/browser-wasm/AppBundle).
+bin/
+obj/
+*.binlog
+
+# The self-test's screenshots (dotnet run -- --selftest).
+shots/
+
+# Python's cache, left by serve-web.py, rename.py and Assets/Sounds/make.py.
+__pycache__/
+*.pyc
+
+# Web builds zipped by hand for itch.io and the like.
+*.zip
+
+# Editors and tools.
+.vs/
+.idea/
+*.user
+*.suo
+*.swp
+*~
+.vscode/*
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.claude/settings.local.json
+
+# Operating systems.
+.DS_Store
+Thumbs.db
+desktop.ini

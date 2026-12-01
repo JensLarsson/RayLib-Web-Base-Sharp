@@ -1,0 +1,13 @@
+# Text is stored and checked out with LF line endings on every platform, as most of the files already are.
+* text=auto eol=lf
+
+# Assets are never touched.
+*.ttf binary
+*.otf binary
+*.wav binary
+*.ogg binary
+*.mp3 binary
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary

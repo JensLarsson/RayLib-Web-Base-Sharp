@@ -1,0 +1,108 @@
+<Project>
+  <!--
+    Engine: runs a Raylib-cs game in a desktop window and in the browser (WebAssembly), and draws
+    what most games need: crisp text, shapes, colours, easing, filtered textures, dashed lines.
+    Import it from the game's project file:   <Import Project="Engine/Engine.props" />
+    Desktop:  dotnet run
+    Web:      dotnet publish -r browser-wasm -c Release   (needs: dotnet workload install wasm-tools)
+              -> bin/Release/net10.0/browser-wasm/AppBundle, to be served over HTTP.
+              Add -p:SmallDownload=true for the build that goes online (see SmallDownload below).
+    See README.md next to this file.
+  -->
+
+  <!-- Raylib-cs 8.1.0 (raylib 6.0) is the first release with a browser-wasm runtime. -->
+  <ItemGroup>
+    <PackageReference Include="Raylib-cs" Version="8.1.0" />
+    <Using Include="Raylib_cs" />
+    <Using Include="Raylib_cs.Raylib" Static="true" />
+    <Using Include="System.Numerics" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <!-- DesktopHost reads the native window handle for Windows Ink; the text engine edits glyph bitmaps. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Games work in dp (see Graphics/Screen.cs). The raylib calls that work in pixels anyway are
+         listed in BannedSymbols.txt, and using one is a build error that names the replacement. -->
+    <WarningsAsErrors>$(WarningsAsErrors);RS0030</WarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="4.14.0" PrivateAssets="all" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
+  </ItemGroup>
+
+  <!-- Each build compiles only its own host. -->
+  <ItemGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">
+    <Compile Remove="$(MSBuildThisFileDirectory)Platform/Desktop/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(RuntimeIdentifier)' != 'browser-wasm'">
+    <Compile Remove="$(MSBuildThisFileDirectory)Platform/Browser/**/*.cs" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">
+    <SelfContained>true</SelfContained>
+    <WasmMainJSPath>$(MSBuildThisFileDirectory)Platform/Browser/main.js</WasmMainJSPath>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <DefineConstants>$(DefineConstants);BROWSER</DefineConstants>
+    <!-- Link the raylib.a shipped by the Raylib-cs package into the .NET wasm module. -->
+    <WasmBuildNative>true</WasmBuildNative>
+    <WasmAllowUndefinedSymbols>true</WasmAllowUndefinedSymbols>
+    <EmccFlags>$(EmccFlags) -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=64MB</EmccFlags>
+    <WasmEmitSymbolMap Condition="'$(WasmEmitSymbolMap)' == ''">false</WasmEmitSymbolMap>
+  </PropertyGroup>
+
+  <!--
+    The native module, dotnet.native.wasm (the .NET runtime with raylib linked in), is built one of two ways.
+    By default it keeps its debug info, three quarters of the file, so a crash in native code names its function
+    and the link is quick: for builds on this machine. With -p:SmallDownload=true, for the build that goes online
+    (README.md), the debug info is stripped and the code optimised, which more than halves a first visit.
+
+    emcc's own optimiser (a link at -O2 or above) can't be used: raylib.a was compiled by a newer Emscripten than
+    the 3.1.56 that .NET ships, and emcc hands the features it was built with on to its wasm-opt, which doesn't
+    know them (it stops at "Unknown option" for bulk-memory-opt). So the link stays at -O1, which already leaves out
+    emcc's assertions, and the wasm-opt that .NET runs after the link does the optimising; it reads the module fine.
+  -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm' and '$(SmallDownload)' == 'true'">
+    <WasmNativeStrip>true</WasmNativeStrip>
+    <EmccLinkOptimizationFlag>-O1</EmccLinkOptimizationFlag>
+    <EmccCompileOptimizationFlag>-Oz</EmccCompileOptimizationFlag>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm' and '$(SmallDownload)' == 'true'">
+    <WasmOptConfigurationFlags Include="-O2" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">
+    <EmccLinkOptimizationFlag Condition="'$(EmccLinkOptimizationFlag)' == ''">-O0</EmccLinkOptimizationFlag>
+    <EmccCompileOptimizationFlag Condition="'$(EmccCompileOptimizationFlag)' == ''">-O0</EmccCompileOptimizationFlag>
+    <WasmNativeStrip Condition="'$(WasmNativeStrip)' == ''">false</WasmNativeStrip>
+  </PropertyGroup>
+
+  <!-- The game adds its own index.html (with <canvas id="canvas"> and #status) and icons. -->
+  <ItemGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">
+    <WasmExtraFilesToDeploy Include="$(MSBuildThisFileDirectory)Platform/Browser/main.js" TargetPath="main.js" />
+    <WasmExtraFilesToDeploy Include="$(MSBuildThisFileDirectory)Platform/Browser/textinput.js" TargetPath="textinput.js" />
+  </ItemGroup>
+
+  <!--
+    version.txt: an id for this build, a hash of everything in the bundle. Static hosts let browsers
+    cache files for a while (GitHub Pages: 10 minutes) under the same names from one deploy to the next,
+    and dotnet.boot.js holds the hashes the .wasm files must match. The page loads main.js?v=<id>, and
+    dotnet.js passes the query on to the boot manifest and the runtime's scripts, so a returning visitor
+    never pairs an earlier deploy's manifest with this one's files.
+  -->
+  <Target Name="WriteWebBuildId" AfterTargets="WasmGenerateAppBundle"
+          Condition="'$(RuntimeIdentifier)' == 'browser-wasm' and Exists('$(WasmAppDir)')">
+    <ItemGroup>
+      <_WebBundleFile Include="$(WasmAppDir)**/*" Exclude="$(WasmAppDir)version.txt;$(WasmAppDir).stamp" />
+    </ItemGroup>
+    <GetFileHash Files="@(_WebBundleFile)" Algorithm="SHA256">
+      <Output TaskParameter="Items" ItemName="_WebBundleFileHash" />
+    </GetFileHash>
+    <WriteLinesToFile File="$(IntermediateOutputPath)web-bundle.sha256" Lines="@(_WebBundleFileHash->'%(FileHash)')" Overwrite="true" />
+    <GetFileHash Files="$(IntermediateOutputPath)web-bundle.sha256" Algorithm="SHA256">
+      <Output TaskParameter="Hash" PropertyName="_WebBuildId" />
+    </GetFileHash>
+    <WriteLinesToFile File="$(WasmAppDir)version.txt" Lines="$(_WebBuildId.Substring(0, 12).ToLowerInvariant())" Overwrite="true" />
+    <ItemGroup>
+      <FileWrites Include="$(IntermediateOutputPath)web-bundle.sha256;$(WasmAppDir)version.txt" />
+    </ItemGroup>
+  </Target>
+</Project>

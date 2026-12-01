@@ -1,0 +1,15 @@
+M:Raylib_cs.Raylib.GetScreenWidth;Pixels: use Screen.Width, in dp
+M:Raylib_cs.Raylib.GetScreenHeight;Pixels: use Screen.Height, in dp
+M:Raylib_cs.Raylib.GetRenderWidth;Pixels: use Screen.Width, in dp
+M:Raylib_cs.Raylib.GetRenderHeight;Pixels: use Screen.Height, in dp
+M:Raylib_cs.Raylib.GetMousePosition;Pixels: use the pointer (IPointerSource) or Controls.Pointer, in dp
+M:Raylib_cs.Raylib.GetMouseX;Pixels: use the pointer (IPointerSource) or Controls.Pointer, in dp
+M:Raylib_cs.Raylib.GetMouseY;Pixels: use the pointer (IPointerSource) or Controls.Pointer, in dp
+M:Raylib_cs.Raylib.GetMouseDelta;Pixels: use the pointer (IPointerSource) or Controls.Pointer, in dp
+M:Raylib_cs.Raylib.GetTouchPosition(System.Int32);Pixels: use the pointer (IPointerSource) or Controls.Pointer, in dp
+M:Raylib_cs.Raylib.BeginScissorMode(System.Int32,System.Int32,System.Int32,System.Int32);Pixels: use Screen.BeginScissorMode, in dp
+M:Raylib_cs.Raylib.EndTextureMode;Goes back to pixels: use Screen.EndTextureMode, which goes back to dp
+M:Raylib_cs.Raylib.BeginDrawing;The engine begins drawing before IGame.Frame and ends it after
+M:Raylib_cs.Raylib.EndDrawing;The engine begins drawing before IGame.Frame and ends it after
+M:Raylib_cs.Raylib.SetWindowSize(System.Int32,System.Int32);Pixels: use DesktopHost.Resize, in dp
+M:Raylib_cs.Raylib.GetWindowScaleDPI;Use Screen.Density

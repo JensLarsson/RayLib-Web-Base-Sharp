@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"/>
+    <meta name="theme-color" content="#1D2026"/>
+    <meta name="mobile-web-app-capable" content="yes"/>
+    <meta name="apple-mobile-web-app-capable" content="yes"/>
+    <meta name="apple-mobile-web-app-status-bar-style" content="black"/>
+    <title>RayLib Web Base</title>
+    <!-- No icon yet: an empty one stops the browser asking for /favicon.ico. -->
+    <link rel="icon" href="data:,"/>
+    <style>
+        /* The page's background matches the game's, so nothing flashes while it loads. */
+        html, body { height: 100%; margin: 0; background: #1D2026; color: #C9D0DD; font-family: system-ui, sans-serif; overflow: hidden; overscroll-behavior: none; }
+        canvas {
+            position: fixed;
+            inset: 0;
+            display: block;
+            background: #1D2026;
+            touch-action: none;          /* keep pen/touch for the game, not scrolling or zooming */
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            outline: none;
+        }
+        canvas.fill { width: 100%; height: 100%; }   /* display size, set by main.js after InitWindow; see fit() there */
+        #status { position: fixed; left: 20px; bottom: 34px; font-size: 15px; color: #8A96AE; }
+    </style>
+</head>
+<body>
+    <canvas id="canvas" width="960" height="640" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+    <div id="status">Loading...</div>
+    <!-- main.js under this build's id, asked for fresh every time: this page may itself be a cached copy
+         from an earlier deploy, and the app's files must all come from the same one. -->
+    <script type="module">
+        const id = await fetch('./version.txt', { cache: 'no-cache' }).then(r => r.ok ? r.text() : '', () => '');
+        const build = id.trim() ? '?v=' + encodeURIComponent(id.trim()) : '';
+        // The scripts import one another in a chain (main.js, dotnet.js, its boot manifest, the runtime's two); asked
+        // for all at once here, they come together instead of a round trip after another, half a second on a phone's
+        // network. Only the scripts: dotnet.js fetches the .wasm files in a way a preload doesn't match.
+        for (const file of ['main.js', 'textinput.js', '_framework/dotnet.js', '_framework/dotnet.boot.js',
+                            '_framework/dotnet.runtime.js', '_framework/dotnet.native.js']) {
+            const link = document.createElement('link');
+            link.rel = 'modulepreload';
+            link.href = './' + file + build;
+            document.head.append(link);
+        }
+        import('./main.js' + build).catch(e => {
+            document.getElementById('status').textContent = 'The app could not start - see the browser console for details.';
+            throw e;
+        });
+    </script>
+</body>
+</html>
