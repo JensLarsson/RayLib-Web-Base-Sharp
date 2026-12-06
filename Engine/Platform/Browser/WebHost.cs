@@ -5,8 +5,9 @@ using System.Runtime.InteropServices.JavaScript;
 namespace Engine;
 
 /// <summary>
-/// Runs a game in the browser. The page's script (main.js) drives the frames from requestAnimationFrame,
-/// because a blocking loop would freeze the page, and forwards the canvas size and every pointer event.
+/// Runs a game in the browser, and in the Android and iOS apps, which show the same page. The page's script
+/// (main.js) drives the frames from requestAnimationFrame, because a blocking loop would freeze the page, and
+/// forwards the canvas size, the safe area and every pointer event; app.js forwards the apps' back button.
 /// The canvas follows the browser window at device resolution.
 /// </summary>
 public static partial class WebHost
@@ -42,6 +43,7 @@ public static partial class WebHost
             _async?.Run();
             if (_game != null) Screen.Frame(_game, GetFrameTime());
             _text?.EndFrame();
+            _pointer?.EndFrame();
             return true;
         }
         catch (Exception ex)
@@ -71,4 +73,24 @@ public static partial class WebHost
     /// <summary>The page was opened at a link into the game (#something in its address).</summary>
     [JSExport]
     public static void OpenLink(string link) => _game?.OpenLink(link);
+
+    /// <summary>What covers the edges of the screen, in dp (<see cref="Screen.Insets"/>): from the app, or from CSS in a browser.</summary>
+    [JSExport]
+    public static void SetSafeArea(float top, float right, float bottom, float left) =>
+        Screen.Insets = new Insets(top, right, bottom, left);
+
+    /// <summary>The app's back button or gesture (<see cref="IGame.Back"/>): true if the game went back a step.</summary>
+    [JSExport]
+    public static bool Back()
+    {
+        try
+        {
+            return _game?.Back() ?? false;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[{_title}] back failed: {ex}");
+            return false;
+        }
+    }
 }

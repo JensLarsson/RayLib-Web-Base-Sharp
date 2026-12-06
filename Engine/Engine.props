@@ -79,6 +79,7 @@
   <ItemGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">
     <WasmExtraFilesToDeploy Include="$(MSBuildThisFileDirectory)Platform/Browser/main.js" TargetPath="main.js" />
     <WasmExtraFilesToDeploy Include="$(MSBuildThisFileDirectory)Platform/Browser/textinput.js" TargetPath="textinput.js" />
+    <WasmExtraFilesToDeploy Include="$(MSBuildThisFileDirectory)Platform/Browser/app.js" TargetPath="app.js" />
   </ItemGroup>
 
   <!--

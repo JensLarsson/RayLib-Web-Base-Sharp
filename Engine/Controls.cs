@@ -52,12 +52,22 @@ public static class Controls
 
     private static int _idCounter, _pressedId;
     private static Rectangle? _claim;
+    /// <summary>
+    /// The pointer is on no control: a finger that has lifted (from the frame after, so the control it lifted from
+    /// still fires), or a mouse or pen that has left the window. A finger leaves its place behind as the cursor, and
+    /// the control there would otherwise look hovered until the next touch.
+    /// </summary>
+    private static bool _away;
 
-    /// <summary>Once per frame, before any control: where the cursor is and whether it is down.</summary>
-    public static void BeginFrame(Vector2 cursor, bool down)
+    /// <summary>
+    /// Once per frame, before any control: where the cursor is, whether it is down, and whether there is a cursor
+    /// (<see cref="IPointerSource.HasCursor"/>): false for a finger, which is only on the screen while it touches.
+    /// </summary>
+    public static void BeginFrame(Vector2 cursor, bool down, bool hasCursor = true)
     {
         Pressed = down && !Down;
         Released = !down && Down;
+        _away = !hasCursor && !down && !Released;
         Pointer = cursor;
         Down = down;
         Covered = _claim is Rectangle claimed && CheckCollisionPointRec(cursor, claimed);
@@ -76,7 +86,7 @@ public static class Controls
     {
         int id = ++_idCounter;
         _controls.Add(r);
-        hover = !Covered && CheckCollisionPointRec(Pointer, r);
+        hover = !Covered && !_away && CheckCollisionPointRec(Pointer, r);
         if (hover && Pressed) _pressedId = id;
         held = Down && _pressedId == id && hover;
         return Released && _pressedId == id && hover;
@@ -98,7 +108,7 @@ public static class Controls
     public static bool Drag(bool over, out bool hover)
     {
         int id = ++_idCounter;
-        hover = !Covered && over;
+        hover = !Covered && !_away && over;
         _shapedHover |= hover;
         if (hover && Pressed) _pressedId = id;
         return Down && _pressedId == id;

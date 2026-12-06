@@ -1,5 +1,8 @@
 # Text is stored and checked out with LF line endings on every platform, as most of the files already are.
 * text=auto eol=lf
+# But Windows batch files keep CRLF, without which cmd.exe can miss the labels it jumps to (Android/gradlew.bat).
+*.bat text eol=crlf
+*.cmd text eol=crlf
 
 # Assets are never touched.
 *.ttf binary

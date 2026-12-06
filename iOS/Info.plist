@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+    The app's Info.plist: what Xcode doesn't write itself from the build settings. Its values come from Game.xcconfig.
+-->
+<plist version="1.0">
+<dict>
+	<!-- One window, made in App.swift. -->
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
+	<!-- The screen while the game starts: the game's background colour, Background in Assets.xcassets. -->
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>Background</string>
+	</dict>
+	<!-- The app's only encryption is the system's, for the web: nothing to declare for export. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>GameStatusBar</key>
+	<string>$(GAME_STATUS_BAR)</string>
+	<!-- Ads (Ads.swift): Google's SDK reads its app id from here; the ad units are the game's. -->
+	<key>GADApplicationIdentifier</key>
+	<string>$(GAD_APPLICATION_IDENTIFIER)</string>
+	<key>GameAdMobBanner</key>
+	<string>$(GAME_ADMOB_BANNER)</string>
+	<key>GameAdMobRewarded</key>
+	<string>$(GAME_ADMOB_REWARDED)</string>
+	<!-- The ad networks allowed to measure installs from the ads: Google's. AdMob's guide lists more, for other buyers. -->
+	<key>SKAdNetworkItems</key>
+	<array>
+		<dict>
+			<key>SKAdNetworkIdentifier</key>
+			<string>cstr6suwn9.skadnetwork</string>
+		</dict>
+	</array>
+</dict>
+</plist>

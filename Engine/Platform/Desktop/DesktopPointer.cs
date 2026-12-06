@@ -34,7 +34,7 @@ public sealed class DesktopPointer : IPointerSource
 
     public (Vector2 Position, bool Down) Cursor => TestCursor ?? (Mouse, IsMouseButtonDown(MouseButton.Left));
 
-    public bool HasCursor => _penInRange || (_parked == null && IsCursorOnScreen());
+    public bool HasCursor => TestCursor != null || _penInRange || (_parked == null && IsCursorOnScreen());
 
     private static Vector2 Mouse => GetMousePosition() / Screen.Density;
 

@@ -1,0 +1,53 @@
+// The game's iOS app: what Game.xcodeproj builds around the web build. Android/game.properties has the same for Android.
+// (In this file, // starts a comment, even in the middle of a line.)
+
+// The app's name, under its icon.
+GAME_NAME = RayLib Web Base
+// The app's id, on the phone and in App Store Connect: reversed domain, then the game (letters, digits, dots and -).
+PRODUCT_BUNDLE_IDENTIFIER = com.example.raylibwebbase
+// The version players see, and the build number, one higher for each upload.
+MARKETING_VERSION = 1.0
+CURRENT_PROJECT_VERSION = 1
+// Your team's id, to sign the app with: Xcode shows it under the target's Signing & Capabilities once you sign in.
+DEVELOPMENT_TEAM =
+
+// The status bar's text: light over a dark game, dark over a light one. The game can change it as it goes, with
+// Engine.NativeApp.Post("bars", "\"dark\""). The screen's colour while the game starts is Background, in
+// Game/Assets.xcassets.
+GAME_STATUS_BAR = light
+// Which ways the screen may turn: any, portrait or landscape.
+GAME_ORIENTATION = any
+
+// Ads from Google AdMob, in the app once Google's two Swift packages are added to the project (README.md, "Ads"); an
+// app without them has no ad code at all. The ids below are Google's test ads, which are safe to tap. Before a release,
+// make an AdMob account and put your own app id and ad units here.
+GAD_APPLICATION_IDENTIFIER = ca-app-pub-3940256099942544~1458002511
+GAME_ADMOB_BANNER = ca-app-pub-3940256099942544/2435281174
+GAME_ADMOB_REWARDED = ca-app-pub-3940256099942544/1712485313
+// For personalised ads, iOS asks the player whether the app may track them (App Tracking Transparency). Only with
+// this line, and the IDFA message set up in AdMob's Privacy & messaging, which then asks; without it nobody is asked,
+// and the ads are not personalised.
+// INFOPLIST_KEY_NSUserTrackingUsageDescription = Your data is used to show you ads that suit you better.
+
+
+// ---- made from the settings above ----------------------------------------------------------------------------
+
+INFOPLIST_KEY_CFBundleDisplayName = $(GAME_NAME)
+INFOPLIST_KEY_LSApplicationCategoryType = public.app-category.games
+INFOPLIST_KEY_UIStatusBarStyle = $(GAME_STATUS_BAR_STYLE_$(GAME_STATUS_BAR))
+GAME_STATUS_BAR_STYLE_light = UIStatusBarStyleLightContent
+GAME_STATUS_BAR_STYLE_dark = UIStatusBarStyleDarkContent
+
+INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = $(GAME_PHONE_TURNS_$(GAME_ORIENTATION))
+INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = $(GAME_TABLET_TURNS_$(GAME_ORIENTATION))
+// An iPad app that doesn't turn every way has to have the whole screen.
+INFOPLIST_KEY_UIRequiresFullScreen = $(GAME_WHOLE_SCREEN_$(GAME_ORIENTATION))
+GAME_PHONE_TURNS_any = UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+GAME_PHONE_TURNS_portrait = UIInterfaceOrientationPortrait
+GAME_PHONE_TURNS_landscape = UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+GAME_TABLET_TURNS_any = UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+GAME_TABLET_TURNS_portrait = UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown
+GAME_TABLET_TURNS_landscape = UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+GAME_WHOLE_SCREEN_any = NO
+GAME_WHOLE_SCREEN_portrait = YES
+GAME_WHOLE_SCREEN_landscape = YES

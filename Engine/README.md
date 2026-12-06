@@ -1,10 +1,10 @@
 # Engine
 
-Runs a [Raylib-cs](https://github.com/raylib-cs/raylib-cs) game in a desktop window and in the browser
-(WebAssembly, no Blazor) from one code base, and draws what most games need on top of raylib: crisp
-text, shapes, colours, easing curves, textures shown smaller without blurring, dashed lines, and text
-fields that work with phones' keyboards. It knows nothing about the game it runs: copy this folder into
-a new project to get the same setup.
+Runs a [Raylib-cs](https://github.com/raylib-cs/raylib-cs) game in a desktop window, in the browser
+(WebAssembly, no Blazor), and in Android and iOS apps that show the browser build, from one code base. It
+draws what most games need on top of raylib: crisp text, shapes, colours, easing curves, textures shown
+smaller without blurring, dashed lines, and text fields that work with phones' keyboards. It knows nothing
+about the game it runs: copy this folder into a new project to get the same setup.
 
 Everything is in one namespace, `Engine`; the folders are only for finding things.
 
@@ -23,8 +23,9 @@ Everything is in one namespace, `Engine`; the folders are only for finding thing
    ```
 
 2. Implement `IGame`: `Frame(dt)` updates and draws one frame (the engine begins drawing before it
-   and ends it after), `OpenLink(link)` gets the `#link` the page was opened at. The window is already
-   open when the game is created, so load textures, fonts and shaders in the constructor.
+   and ends it after), `OpenLink(link)` gets the `#link` the page was opened at, and `Back()`, which a
+   game may leave out, gets Android's back button: true if the game went back a step. The window is
+   already open when the game is created, so load textures, fonts and shaders in the constructor.
 
 3. Start it from `Main`:
 
@@ -43,7 +44,9 @@ Everything is in one namespace, `Engine`; the folders are only for finding thing
 
    The host hands the game its pointer input, its storage, and the keyboard for text fields
    (`ITextInput`); a game without text fields can leave the keyboard alone. A game that opens web pages
-   (`ILinks`) makes `DesktopLinks` or `BrowserLinks` itself, under the same `#if BROWSER`.
+   (`ILinks`) makes `DesktopLinks` or `BrowserLinks` itself, under the same `#if BROWSER`. So does one
+   with haptics (`BrowserHaptics` or `NoHaptics`) or ads (`BrowserAds` or `NoAds`): the browser's ask the
+   phone apps, and do nothing on a plain web page.
 
 4. Give the web build a page, `Web/index.html`, with a `<canvas id="canvas">` and an element with
    `id="status"` (shown while loading and if a frame throws), that loads `./main.js` as a module under
@@ -54,15 +57,24 @@ Everything is in one namespace, `Engine`; the folders are only for finding thing
    stretches it over the window (`main.js` adds the class once raylib is running). RayLib-Web-Base's
    `Web/index.html` is a working example.
 
+5. For the phone apps, copy RayLib-Web-Base's `Android/` and `iOS/` folders next to `Engine/`, and set
+   what is the game's own (its name, id, colours and ads) in `Android/game.properties` and
+   `iOS/Game.xcconfig`. Each app makes the web build itself and carries it inside; the app around it is
+   the engine's (`Platform/Android`, `Platform/iOS`). RayLib-Web-Base's README says how to build them.
+
 ## Build
 
 ```powershell
 dotnet run                                   # desktop
 dotnet run -- --size 390x844                 # desktop, at a phone's size
 dotnet run -- --density 2                    # desktop, drawn as on a screen with 2 pixels per unit
+dotnet run -- --insets 59,0,34,0             # desktop, with a phone's bars over its edges (top,right,bottom,left)
 dotnet publish -r browser-wasm -c Release    # web, needs: dotnet workload install wasm-tools
 dotnet publish -r browser-wasm -c Release -p:SmallDownload=true   # web, the build that goes online
+cd Android; ./gradlew installDebug           # the Android app, on the phone or emulator connected
 ```
+
+The iOS app is built in Xcode on a Mac, from `iOS/Game.xcodeproj`.
 
 The web build lands in `bin/Release/net10.0/browser-wasm/AppBundle` and has to be served over HTTP, not
 opened from `file://`, with JavaScript and WebAssembly MIME types; RayLib-Web-Base's `serve-web.py`
@@ -78,21 +90,33 @@ machine keep the debug info, so a crash in native code names its function.
 Engine.props            Raylib-cs, the web build settings; each build compiles only its own host
 BannedSymbols.txt       the raylib calls that work in pixels, which the build rejects in game code
 Platform/               running the game:
-  IGame.cs                what a game provides: Frame, OpenLink
+  IGame.cs                what a game provides: Frame, OpenLink, Back
   HostOptions.cs          window title (also the desktop data folder's name), size, frame rate, cursor
   IPointerSource.cs       pointer samples for drawing, the cursor for controls and for drawing one
   IStorage.cs             short text values by key; MemoryStorage.cs keeps them for one run (tests)
   ITextInput.cs           typing for text fields: keys, input methods, the clipboard, a phone's keyboard
   ILinks.cs               opening a web address outside the game
+  IHaptics.cs             the phone's haptics: a tap, a tick, an impact with a strength, success, a warning,
+                          a failure; NoHaptics where there are none
+  IAds.cs                 a banner, rewarded ads, the player's choices about ads; NoAds where there are none
   FrameSynchronizationContext.cs   where async code resumes: on the game's thread, at the next frame
-  Desktop/                DesktopHost (window, loop, --size), DesktopPointer (mouse + pen samples),
+  Desktop/                DesktopHost (window, loop, --size, --insets), DesktopPointer (mouse + pen samples),
                           WindowsInk (pen pressure and tilt from WM_POINTER), FileStorage (a file per key),
                           DesktopTextInput (raylib's keys and the system clipboard), DesktopLinks (the
                           default browser), DesktopAudioGate (sound from the start)
-  Browser/                WebHost ([JSExport] frame, resize, pointer and link calls), BrowserPointer,
-                          BrowserStorage (localStorage), main.js (the page side), BrowserTextInput and
-                          textinput.js (an invisible input element on the page for each text field),
-                          BrowserLinks (a new tab), BrowserAudioGate (sound once the page has been tapped)
+  Browser/                WebHost ([JSExport] frame, resize, safe area, pointer, link and back calls),
+                          BrowserPointer, main.js (the page side), BrowserTextInput and textinput.js (an
+                          invisible input element on the page for each text field), app.js (the phone apps'
+                          channel, and what a browser does without them), BrowserStorage (localStorage, or
+                          the app's), BrowserLinks (a new tab, or the phone's browser), BrowserAudioGate
+                          (sound once the page has been tapped), BrowserHaptics and BrowserAds (the apps'),
+                          NativeApp (a game's own messages to the apps)
+  Android/                the Android app around the web build: GameActivity (the web view, edge to edge;
+                          storage, insets, keyboard, back, pausing), Bridge (the channel to app.js), WebFiles
+                          (the build, served from the app), Haptics; ads/ and noads/ (Ads, with Google's
+                          AdMob or without)
+  iOS/                    the same for iOS: GameViewController, Bridge, WebFiles, Haptics, Ads (AdMob when
+                          Google's packages are added, none without)
 TextFields/             text fields, of one line or of a paragraph wrapped over several:
   TextEditor.cs           the text and the selection, edits by character and by word, undo; no drawing
   TextField.cs            the field: caret and selection by pointer, its menu, scrolling, drawing
@@ -106,7 +130,8 @@ Graphics/               drawing:
   AreaFilter.cs           shows a texture smaller than its pixels without blurring it; builds mipmaps
   Dashes.cs               dashed lines, arcs, ellipses and curves
 Controls.cs             immediate-mode controls: fire on release, only if the press began on them;
-                          Covered keeps them still under an open menu; Drag for sliders
+                          Covered keeps them still under an open menu; Drag for sliders; no hover after a
+                          finger lifts
 Easing.cs               easing curves, and CSS cubic-bezier
 Cue.cs                  a moment in an animation, fired once as its clock passes a mark
 Geometry.cs             projection onto a line, distance to a segment, where two lines cross
@@ -135,9 +160,21 @@ Audio.cs                the audio device and its clips: sounds decoded from a fi
   `Typeface.Embedded` reads a font file embedded in the game's assembly.
 - **Pointer input**: drawing reads every sample with `Collect`. A pen sends many per frame, with
   pressure (0 to 1) and tilt. Mouse and touch get a stand-in pressure while pressed. Controls read
-  `Cursor` once per frame: hand it to `Controls.BeginFrame`. A game that draws its own cursor sets
-  `HostOptions.HideCursor` and draws it at `Cursor` while `HasCursor`: while a pen or mouse is over
-  the window, hovering or pressed. Touch has no cursor.
+  `Cursor` once per frame: hand it to `Controls.BeginFrame`, with `HasCursor`, so a control a finger
+  has lifted from doesn't stay hovered. A tap shorter than a frame stays down for one frame, so the
+  controls see it. A game that draws its own cursor sets `HostOptions.HideCursor` and draws it at
+  `Cursor` while `HasCursor`: while a pen or mouse is over the window, hovering or pressed. Touch has
+  no cursor.
+- **The safe area**: on a phone the game fills the screen, and the status bar, the camera, the gesture
+  bar and a banner cover its edges. `Screen.Insets` says how far, and `Screen.SafeArea` is the rest:
+  lay controls and text out in it, and let the background fill the screen. A plain web page gets the
+  browser's `env(safe-area-inset-*)`; the desktop has none, unless `--insets` (or `DesktopHost.SetInsets`
+  in a test) makes some, and shades them.
+- **The phone apps** run the browser build in the phone's web view. `app.js` is their channel on the
+  page's side: storage, links, haptics and ads go to the app through it, and the insets, the
+  keyboard's height, pausing and Android's back button come from it. A game's own native feature is a
+  message kind: `NativeApp.Post(kind, json)`, or `await NativeApp.Request(kind, json)` for an answer,
+  handled in the app with `bridge.handle(kind)`. Each message is JSON, `{ kind, id, data }`.
 - **Pens**: Windows Ink on the desktop, Pointer Events in the browser. macOS and Linux desktops get
   the mouse only.
 - **Arguments**: `Main` gets the command line on the desktop and, in the browser, the page address's

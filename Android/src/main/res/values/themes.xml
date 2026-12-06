@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The window in the game's background colour (game.properties: background), so that nothing flashes white
+         while the game starts. The system's starting screen takes the same colour round the icon. -->
+    <style name="Game" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/game_background</item>
+        <item name="android:colorBackground">@color/game_background</item>
+    </style>
+</resources>

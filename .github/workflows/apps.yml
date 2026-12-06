@@ -1,0 +1,106 @@
+# Builds the Android and iOS apps on every push to main, each without ads and with them, to see that they still build.
+#
+#   Android: the app without ads is kept as the artifact "android-debug": unzip it and install it with
+#            adb install Game-debug.apk.
+#   iOS:     built for the simulator and not signed: a check that it builds, not an app to install. An app for a phone
+#            or the App Store is signed and uploaded in Xcode, on a Mac (README.md, "The phone apps").
+name: Apps
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push replaces a build still running.
+concurrency:
+  group: apps-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # The apps hold the web build, made by Gradle with the .NET SDK, as the web workflow makes it.
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Install the WebAssembly build tools
+        run: dotnet workload install wasm-tools
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Build without ads
+        working-directory: Android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug -Pads=false
+
+      - name: Keep the app (android-debug)
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-debug
+          path: Android/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Build with ads
+        working-directory: Android
+        run: ./gradlew assembleDebug -Pads=true
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Install the WebAssembly build tools
+        run: dotnet workload install wasm-tools
+
+      - name: Build without ads
+        run: xcodebuild -project iOS/Game.xcodeproj -scheme Game -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO build
+
+      # What README.md has you do in Xcode for ads: Google's two Swift packages, added to the project and the app.
+      - name: Add Google's ad packages to the project
+        run: |
+          gem install --no-document xcodeproj
+          ruby - <<'EOF'
+          require "xcodeproj"
+          project = Xcodeproj::Project.open("iOS/Game.xcodeproj")
+          app = project.targets.find { |t| t.name == "Game" }
+          {
+            "https://github.com/googleads/swift-package-manager-google-mobile-ads" => ["GoogleMobileAds", "12.0.0"],
+            "https://github.com/googleads/swift-package-manager-google-user-messaging-platform" => ["UserMessagingPlatform", "3.0.0"],
+          }.each do |url, (product, version)|
+            package = project.new(Xcodeproj::Project::Object::XCRemoteSwiftPackageReference)
+            package.repositoryURL = url
+            package.requirement = { "kind" => "upToNextMajorVersion", "minimumVersion" => version }
+            project.root_object.package_references << package
+            dependency = project.new(Xcodeproj::Project::Object::XCSwiftPackageProductDependency)
+            dependency.package = package
+            dependency.product_name = product
+            app.package_product_dependencies << dependency
+            file = project.new(Xcodeproj::Project::Object::PBXBuildFile)
+            file.product_ref = dependency
+            app.frameworks_build_phase.files << file
+          end
+          project.save
+          EOF
+
+      - name: Build with ads
+        run: xcodebuild -project iOS/Game.xcodeproj -scheme Game -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO build

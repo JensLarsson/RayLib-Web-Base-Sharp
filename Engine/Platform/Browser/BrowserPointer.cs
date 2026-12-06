@@ -10,6 +10,10 @@ public sealed class BrowserPointer : IPointerSource
     private Vector2 _pos;
     private bool _down;
     private bool _hasCursor;
+    /// <summary>A press has come that no frame has seen yet.</summary>
+    private bool _pressUnseen;
+    /// <summary>It was let go already: the cursor goes up after the frame that sees the press.</summary>
+    private bool _releaseLater;
 
     /// <summary>Stand-in pressure for a mouse or a finger, which report none.</summary>
     public float MousePressure { get; set; } = 0.6f;
@@ -22,7 +26,12 @@ public sealed class BrowserPointer : IPointerSource
     public void Push(float x, float y, float pressure, float tiltX, float tiltY, bool down, bool isPen, bool isTouch)
     {
         _pos = new Vector2(x, y) / Screen.Density;   // the page sends device pixels
-        _down = down;
+        // A tap shorter than a frame, quick or on a slow phone, would come and go between two frames, and the
+        // controls, which look at the cursor once a frame, would never see it. It stays down for one frame.
+        if (down && !_down) _pressUnseen = true;
+        if (!down && _pressUnseen) _releaseLater = true;
+        else _down = down;
+        if (down) _releaseLater = false;
         _hasCursor = !isTouch;
         _pending.Add(new PointerSample
         {
@@ -38,6 +47,15 @@ public sealed class BrowserPointer : IPointerSource
 
     /// <summary>The pointer left the canvas, or the pen its hover range.</summary>
     public void Leave() => _hasCursor = false;
+
+    /// <summary>After every frame (WebHost): the press it saw is seen, and a release that waited for it comes now.</summary>
+    internal void EndFrame()
+    {
+        _pressUnseen = false;
+        if (!_releaseLater) return;
+        _releaseLater = false;
+        _down = false;
+    }
 
     public void Collect(List<PointerSample> dst)
     {

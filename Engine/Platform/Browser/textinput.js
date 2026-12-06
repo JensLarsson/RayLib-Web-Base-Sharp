@@ -3,7 +3,8 @@
 // in it, and password managers see a form. The game draws the field and owns its text: what changes in the
 // element is reported to it, and what it changes (a click that moves the caret, undo) is set here.
 //
-// main.js calls install() before .NET starts, connect() once its exports are there, and poll() every frame.
+// main.js calls install() before .NET starts, connect() once its exports are there, and poll() and setKeyboard()
+// every frame.
 
 const SUBMIT = 1, NEXT = 2, PREVIOUS = 4, UNDO = 16, REDO = 32;
 const mac = /Mac|iPhone|iPad|iPod/.test(navigator.platform || '');
@@ -18,6 +19,7 @@ let dotnet = null;          // Engine.BrowserTextInput's exports
 let quiet = 0;              // above 0 while the game changes the page itself: nothing to tell it back
 let press = null;           // the press on the canvas going on: on a field, or on a button of a field's menu
 let inset = 0;
+let appKeyboard = null;     // in the Android or iOS app, the height of its keyboard as the app measures it (app.js)
 let hovering = false, cursorBefore = '';
 
 const style = `
@@ -71,6 +73,17 @@ export function connect(exports) {
 export function poll() {
     const f = active();
     if (f) report(f);
+}
+
+/**
+ * Every frame: the keyboard's height in dp as the Android or iOS app measures it, or null in a browser. The apps
+ * keep their web view the size of the screen when the keyboard opens, as the game moves its fields out of the
+ * keyboard's way itself, so the page can't see the keyboard there: the app has to say.
+ */
+export function setKeyboard(height) {
+    if (height === appKeyboard) return;
+    appKeyboard = height;
+    reportKeyboard();
 }
 
 // ---- called by .NET ---------------------------------------------------------------------------
@@ -382,7 +395,9 @@ function report(f) {
 /** How much of the window the on-screen keyboard covers while a field has the focus. */
 function reportKeyboard() {
     const vv = window.visualViewport;
-    const covered = active() && vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
+    let covered = 0;
+    if (active() && appKeyboard !== null) covered = Math.round(appKeyboard);
+    else if (active() && vv) covered = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
     if (covered === inset) return;
     inset = covered;
     dotnet?.OnKeyboard(inset);

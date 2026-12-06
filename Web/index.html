@@ -39,7 +39,7 @@
         // The scripts import one another in a chain (main.js, dotnet.js, its boot manifest, the runtime's two); asked
         // for all at once here, they come together instead of a round trip after another, half a second on a phone's
         // network. Only the scripts: dotnet.js fetches the .wasm files in a way a preload doesn't match.
-        for (const file of ['main.js', 'textinput.js', '_framework/dotnet.js', '_framework/dotnet.boot.js',
+        for (const file of ['main.js', 'textinput.js', 'app.js', '_framework/dotnet.js', '_framework/dotnet.boot.js',
                             '_framework/dotnet.runtime.js', '_framework/dotnet.native.js']) {
             const link = document.createElement('link');
             link.rel = 'modulepreload';

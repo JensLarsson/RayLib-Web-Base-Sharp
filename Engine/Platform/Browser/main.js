@@ -1,6 +1,7 @@
 // The page's side of Engine.WebHost: starts .NET, gives raylib the canvas, keeps the canvas at the
 // window's size in device pixels, forwards pointer events and runs one game frame per animation frame.
-// Text fields have their own file, textinput.js.
+// Text fields have their own file, textinput.js; the page's surroundings (the Android or iOS app around it,
+// the safe area, pausing) theirs, app.js.
 // The page needs <canvas id="canvas"> and an element with id="status" for the loading and crash message.
 // The page address's query reaches Main as arguments, as the desktop's command line does: ?demo&density=2
 // is --demo --density 2.
@@ -10,23 +11,34 @@
 const build = new URL(import.meta.url).search;
 const { dotnet } = await import('./_framework/dotnet.js' + build);
 const textInput = await import('./textinput.js' + build);
+const app = await import('./app.js' + build);
 
 const canvas = document.getElementById('canvas');
 const status = document.getElementById('status');
 let Host = null;
 let dpr = 0;
+let safe = null;
 
 // The canvas fills the window and its backbuffer follows at device resolution; the engine draws the
 // game's dp at that ratio. The page's stylesheet (canvas.fill) sets the display size because raylib's
 // SetWindowSize goes through Emscripten's GLFW glue, which clears the canvas's inline width/height.
 // Checked every frame: the glue also resets the backbuffer on its own, e.g. when devicePixelRatio changes.
+// The safe area and the app's keyboard come with it: a turn of the phone changes the first, the app the second.
 function fit() {
     const ratio = Math.min(window.devicePixelRatio || 1, 3);
     const r = canvas.getBoundingClientRect();
     const w = Math.max(1, Math.round(r.width * ratio)), h = Math.max(1, Math.round(r.height * ratio));
-    if (w === canvas.width && h === canvas.height && ratio === dpr) return;
-    dpr = ratio;
-    Host.Resize(w, h, ratio);
+    const resized = w !== canvas.width || h !== canvas.height || ratio !== dpr;
+    if (resized) {
+        dpr = ratio;
+        Host.Resize(w, h, ratio);
+    }
+    const insets = app.safeArea(resized);
+    if (insets !== safe) {
+        safe = insets;
+        Host.SetSafeArea(...insets);
+    }
+    textInput.setKeyboard(app.keyboardHeight());
 }
 
 function queryArguments() {
@@ -41,24 +53,21 @@ function queryArguments() {
 // Before raylib's keyboard, which InitWindow sets up: keys typed into a text field are not the game's.
 textInput.install(canvas);
 
-const { getAssemblyExports, getConfig, runMain, setModuleImports } = await dotnet
-    .withDiagnosticTracing(false)
-    .withApplicationArguments(...queryArguments())
-    .create();
+// In the Android or iOS app, what the app keeps for the game has to be here before Main, which reads it.
+const [{ getAssemblyExports, getConfig, runMain, setModuleImports }] = await Promise.all([
+    dotnet.withDiagnosticTracing(false).withApplicationArguments(...queryArguments()).create(),
+    app.start(),
+]);
 
 setModuleImports('textinput', textInput.forDotnet);
-// Sounds (Engine.Audio): browsers allow no sound before the page's first tap. raylib's audio (miniaudio) resumes
-// its AudioContext on that tap; until the context runs, the engine drops sounds instead of queueing them.
-setModuleImports('audio', {
-    unlocked: () => {
-        const ma = window.miniaudio;
-        if (!ma || !ma.devices) return true;   // no web audio in this build: nothing to wait for
-        return ma.devices.some(d => d && d.webaudio && d.webaudio.state === 'running');
-    },
-});
+setModuleImports('storage', app.storage);
+setModuleImports('links', app.links);
+setModuleImports('audio', app.audio);
+setModuleImports('app', app.forDotnet);
 const exports = await getAssemblyExports(getConfig().mainAssemblyName);
 Host = exports.Engine.WebHost;
 textInput.connect(exports.Engine.BrowserTextInput);
+app.connect(Host);
 
 // raylib's GLFW/emscripten backend renders into this canvas; bind it before InitWindow runs.
 dotnet.instance.Module['canvas'] = canvas;

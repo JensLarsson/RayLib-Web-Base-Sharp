@@ -19,8 +19,10 @@ public static class Program
         // --fresh: a first run that saves nothing, leaving what is saved alone. --mute: no sound.
         bool fresh = args.Contains("--fresh"), mute = args.Contains("--mute");
 #if BROWSER
+        // The browser build also runs in the Android and iOS apps (Android/, iOS/): there, haptics and ads are the phone's.
         WebHost.Start(Window, (pointer, storage, keyboard) =>
-            Compose(pointer, keyboard, fresh ? new MemoryStorage() : storage, mute ? new NoSounds() : new Sounds()));
+            Compose(pointer, keyboard, fresh ? new MemoryStorage() : storage, mute ? new NoSounds() : new Sounds(),
+                new BrowserHaptics(), new BrowserAds()));
 #else
         var (pointer, storage, keyboard) = DesktopHost.Open(Window, args);
         if (args.Contains("--selftest"))
@@ -31,7 +33,7 @@ public static class Program
             return;
         }
         ISounds sounds = mute ? new NoSounds() : new Sounds();
-        var game = Compose(pointer, keyboard, fresh ? new MemoryStorage() : storage, sounds);
+        var game = Compose(pointer, keyboard, fresh ? new MemoryStorage() : storage, sounds, new NoHaptics(), new NoAds());
         DesktopHost.Run(game);
         game.Dispose();
         sounds.Dispose();
@@ -40,9 +42,10 @@ public static class Program
     }
 
     /// <summary>
-    /// The game and what it is made of: the platform's input, the sounds, and what is kept between runs, loaded from
-    /// <paramref name="storage"/>. A new service is made here and handed in.
+    /// The game and what it is made of: the platform's input, the sounds, the haptics, the ads, and what is kept
+    /// between runs, loaded from <paramref name="storage"/>. A new service is made here and handed in.
     /// </summary>
-    internal static Game Compose(IPointerSource pointer, ITextInput keyboard, IStorage storage, ISounds sounds) =>
-        new(pointer, keyboard, sounds, Stats.Load(storage), Player.Load(storage));
+    internal static Game Compose(IPointerSource pointer, ITextInput keyboard, IStorage storage, ISounds sounds,
+        IHaptics haptics, IAds ads) =>
+        new(pointer, keyboard, sounds, haptics, ads, Stats.Load(storage), Player.Load(storage));
 }

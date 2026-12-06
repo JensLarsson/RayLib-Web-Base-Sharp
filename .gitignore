@@ -13,6 +13,39 @@ __pycache__/
 # Web builds zipped by hand for itch.io and the like.
 *.zip
 
+# The Android app (Android/): Gradle's builds and caches, the Android SDK's place on this machine, and what Android
+# Studio makes: signed builds (in release/), module files, and its profiler's captures, which can hold the game's data.
+Android/.gradle/
+Android/.kotlin/
+Android/build/
+Android/release/
+Android/captures/
+Android/local.properties
+*.iml
+
+# The iOS app (iOS/): what Xcode keeps for each person, its builds, and the debug symbols it exports.
+xcuserdata/
+*.xcuserstate
+DerivedData/
+iOS/build/
+*.dSYM/
+
+# Apps exported or copied out of the builds: they go to the stores, not into git.
+*.apk
+*.aab
+*.ipa
+
+# What signs and uploads the apps, which must never be shared: Android's upload key and the file that says where it
+# is, Apple's certificates exported with their private keys, provisioning profiles, and the keys Apple's developer
+# site gives you (App Store Connect's API keys among them), which it names AuthKey_<id>.p8. Not every .p8: PICO-8's
+# cartridges are .p8 too.
+Android/keystore.properties
+*.jks
+*.keystore
+*.p12
+AuthKey_*.p8
+*.mobileprovision
+
 # Editors and tools.
 .vs/
 .idea/

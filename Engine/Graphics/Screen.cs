@@ -29,6 +29,18 @@ public static class Screen
     public static float Density { get; internal set; } = 1f;
 
     /// <summary>
+    /// How far in from each edge of the screen something covers it, in dp. On a phone that is the status bar, the
+    /// notch or camera hole, the home indicator or navigation buttons, and in the apps a banner ad while one shows.
+    /// Draw the background right out to the edges, under them, but keep what the player reads or presses inside
+    /// <see cref="SafeArea"/>. Nothing covers a desktop window, unless --insets makes it look like a phone's screen.
+    /// </summary>
+    public static Insets Insets { get; internal set; }
+
+    /// <summary>The screen less its <see cref="Insets"/>: where controls and text go.</summary>
+    public static Rectangle SafeArea => new(Insets.Left, Insets.Top,
+        MathF.Max(0, Width - Insets.Left - Insets.Right), MathF.Max(0, Height - Insets.Top - Insets.Bottom));
+
+    /// <summary>
     /// Ends drawing into a render texture. raylib's EndTextureMode goes back to drawing in pixels; this
     /// one goes back to dp. Inside BeginTextureMode the texture's own pixels are the units, as in raylib.
     /// </summary>
@@ -50,12 +62,16 @@ public static class Screen
         Raylib.BeginScissorMode(x0, y0, x1 - x0, y1 - y0);
     }
 
-    /// <summary>One frame of <paramref name="game"/>, drawn in dp. The hosts call this; so can tests.</summary>
-    internal static void Frame(IGame game, float dt)
+    /// <summary>
+    /// One frame of <paramref name="game"/>, drawn in dp, then the host's <paramref name="overlay"/>, if it has one,
+    /// over it. The hosts call this; so can tests.
+    /// </summary>
+    internal static void Frame(IGame game, float dt, Action? overlay = null)
     {
         BeginDrawing();
         Project();
         game.Frame(dt);
+        overlay?.Invoke();
 #if BROWSER
         KeepCanvasOpaque();
 #endif
@@ -89,3 +105,6 @@ public static class Screen
         Rlgl.MatrixMode(MatrixMode.ModelView);
     }
 }
+
+/// <summary>How far in from each edge of the screen something covers it, in dp (<see cref="Screen.Insets"/>).</summary>
+public readonly record struct Insets(float Top, float Right, float Bottom, float Left);

@@ -33,6 +33,13 @@ public static class Balls
 
     public static readonly IReadOnlyList<BallKind> All = [Rubber, Tennis, Beach];
 
+    /// <summary>
+    /// The prize for watching an ad, in the phone apps that have them: the liveliest ball of all. Not one of
+    /// <see cref="All"/>, so the ball button never brings it; after it comes the first of them.
+    /// </summary>
+    public static readonly BallKind Golden = new("Golden ball", 30, new Color(255, 215, 0, 255), 1800,
+        (ball, dt) => Falling(ball, dt, gravity: 2400, keep: 0.8f));
+
     /// <summary>The kind after <paramref name="kind"/> in <see cref="All"/>, round to the first after the last.</summary>
     public static BallKind After(BallKind kind)
     {

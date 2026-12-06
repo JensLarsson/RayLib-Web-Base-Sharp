@@ -6,9 +6,11 @@ From the name it sets:
   the page title        Web/index.html
   the namespace         CometCatcher: RootNamespace in the .csproj and every namespace and using outside Engine/
   the project file      CometCatcher.csproj (the .wasm and .exe are named after it)
+  the apps' names       Android/game.properties and iOS/Game.xcconfig, and their ids' last part: com.example.cometcatcher
 
 It reads the current names from the project, so it can be run again to rename again. Engine/ is left alone.
-Colours are not changed: set them in Theme.cs and Web/index.html (README.md, "Make it yours").
+Colours are not changed: set them in Theme.cs and Web/index.html (README.md, "Make it yours"). An app id whose last
+part isn't the one made from the old name was set by hand, and is left alone too: the stores never let it change.
 """
 import glob
 import html
@@ -103,6 +105,30 @@ def main():
         sys.exit("No <title> in Web/index.html to set.")
     write(page, text)
 
+    # The apps' names and ids. An id keeps its domain; its last part follows the namespace.
+    ids = []
+    for path, name_key, id_key in (
+        (os.path.join(HERE, "Android", "game.properties"), "name", "id"),
+        (os.path.join(HERE, "iOS", "Game.xcconfig"), "GAME_NAME", "PRODUCT_BUNDLE_IDENTIFIER"),
+    ):
+        if not os.path.isfile(path):
+            continue
+        text = read(path)
+        text, found = re.subn(rf"^({name_key}[ \t]*=[ \t]*)[^\r\n]*", lambda m: m.group(1) + name, text, count=1, flags=re.M)
+        if not found:
+            sys.exit(f"No {name_key} in {os.path.relpath(path, HERE)} to set.")
+
+        def new_id(m):
+            domain, _, last = m.group(2).rpartition(".")
+            if last != old_ns.lower():
+                return m.group(0)
+            made = f"{domain}.{new_ns.lower()}" if domain else new_ns.lower()
+            ids.append((os.path.relpath(path, HERE), m.group(2), made))
+            return m.group(1) + made
+
+        text = re.sub(rf"^({id_key}[ \t]*=[ \t]*)([^\r\n]*?)[ \t]*$", new_id, text, count=1, flags=re.M)
+        write(path, text)
+
     # The project file's name, last, so a run that stopped above can be run again.
     new_project = os.path.join(HERE, new_ns + ".csproj")
     if os.path.normcase(new_project) != os.path.normcase(project):
@@ -112,6 +138,8 @@ def main():
     print(f"  window and page title  {name}")
     print(f"  namespace              {old_ns} -> {new_ns} ({changed} files)")
     print(f"  project file           {os.path.basename(project)} -> {os.path.basename(new_project)}")
+    for where, before, after in ids:
+        print(f"  app id                 {before} -> {after} ({where})")
     if os.path.isdir(os.path.join(HERE, "obj")):
         print("Delete bin/ and obj/ before the next build: they still hold the old name's build.")
 

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's icon: the game's ball on its ground. Each launcher cuts it to its own shape; the monochrome layer is
+     for the phone's themed icons. Replace the drawing in ../drawable/ic_launcher_foreground.xml with your game's. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/game_background" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+    <monochrome android:drawable="@drawable/ic_launcher_foreground" />
+</adaptive-icon>

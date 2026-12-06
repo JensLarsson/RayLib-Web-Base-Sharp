@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The game's Android app: one screen, the web build in a web view (Engine/Platform/Android/src/GameActivity.kt).
+     The placeholders in braces come from game.properties. A game with native features of its own names its
+     subclass of GameActivity here instead. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- For the game's own servers, and the ads. The game itself is in the app and needs none. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application
+        android:label="${appName}"
+        android:icon="@mipmap/ic_launcher"
+        android:theme="@style/Game"
+        android:allowBackup="true"
+        android:supportsRtl="true"
+        android:enableOnBackInvokedCallback="true">
+
+        <!-- Google AdMob's id for the app (game.properties: admobApp), when it is built with ads. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="${admobApp}" />
+
+        <!-- configChanges: a turn of the screen, a keyboard, dark mode and the like don't restart the app, as they
+             would by default, which would start the game afresh. GameActivity handles them. -->
+        <activity
+            android:name="engine.app.GameActivity"
+            android:exported="true"
+            android:screenOrientation="${orientation}"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|layoutDirection|locale|colorMode|touchscreen"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
