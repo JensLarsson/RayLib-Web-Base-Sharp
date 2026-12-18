@@ -300,8 +300,8 @@ The game asks for them through `IAds`. On the desktop and on a web page there ar
 On Android, `ads=true` in `game.properties` builds the ads in (`./gradlew installDebug -Pads=true` tries them once). On
 iOS, add Google's two packages in Xcode (File > Add Package Dependencies), both to the Game target:
 `https://github.com/googleads/swift-package-manager-google-mobile-ads` (GoogleMobileAds) and
-`https://github.com/googleads/swift-package-manager-google-user-messaging-platform` (UserMessagingPlatform). An app
-without ads has none of Google's code in it.
+`https://github.com/googleads/swift-package-manager-google-user-messaging-platform` (GoogleUserMessagingPlatform).
+An app without ads has none of Google's code in it.
 
 Before a release:
 

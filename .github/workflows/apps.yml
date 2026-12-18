@@ -85,7 +85,7 @@ jobs:
           app = project.targets.find { |t| t.name == "Game" }
           {
             "https://github.com/googleads/swift-package-manager-google-mobile-ads" => ["GoogleMobileAds", "12.0.0"],
-            "https://github.com/googleads/swift-package-manager-google-user-messaging-platform" => ["UserMessagingPlatform", "3.0.0"],
+            "https://github.com/googleads/swift-package-manager-google-user-messaging-platform" => ["GoogleUserMessagingPlatform", "3.0.0"],
           }.each do |url, (product, version)|
             package = project.new(Xcodeproj::Project::Object::XCRemoteSwiftPackageReference)
             package.repositoryURL = url
