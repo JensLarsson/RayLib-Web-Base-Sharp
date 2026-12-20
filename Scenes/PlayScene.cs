@@ -1,144 +1,94 @@
 using Engine;
 
-namespace RayLibWebBase.Scenes;
+namespace RayLibWebBase;
 
 /// <summary>
-/// A round: the ball drops in and bounces, the Throw button throws it back up, and every throw is counted. The button
-/// at the top right swaps the ball for the next kind (<see cref="Balls"/>). In the phone apps built with ads, a button
-/// under it offers a golden ball for watching one.
+/// The sample's round: a ball drops in and bounces, and Throw (or Space) throws it back up. The throws are counted,
+/// and the count is kept between runs.
 /// </summary>
-public sealed class PlayScene : IScene
+public sealed class PlayScene(Game game) : IScene
 {
-    private readonly Stats _stats;
-    private readonly ISounds _sounds;
-    private readonly IHaptics _haptics;
-    private readonly IAds _ads;
-    private readonly Action _onBack;
-    private readonly Ball _ball = new(Balls.All[0]);
-    private readonly Button _throw = new(Theme.Primary);
-    private readonly Button _back = new(Theme.Quiet);
-    private readonly Button _next = new(Theme.Quiet);
-    private readonly Button _golden = new(Theme.Quiet);
-    /// <summary>The rewarded ad showing for a golden ball, until it closes.</summary>
-    private Task<bool>? _watching;
-    private bool _offered;
+    private static readonly Color Background = new(29, 32, 38, 255);   // #1D2026, as Web/index.html has it
+    private static readonly Color Ink = new(236, 238, 242, 255);
+    private static readonly Color Accent = new(255, 196, 61, 255);
 
-    /// <param name="sounds">For the buttons, the throw and the ball landing.</param>
-    /// <param name="haptics">For the throw and the ball landing, felt as well as heard.</param>
-    /// <param name="ads">For the golden ball: a rewarded ad.</param>
-    /// <param name="onBack">Back to the title; the Back button and Escape call it.</param>
-    public PlayScene(Stats stats, ISounds sounds, IHaptics haptics, IAds ads, Action onBack)
-    {
-        _stats = stats;
-        _sounds = sounds;
-        _haptics = haptics;
-        _ads = ads;
-        _onBack = onBack;
-    }
+    private const float BallSize = 28;      // the ball's radius
+    private const float Gravity = 2400;     // how much faster the ball falls each second
+    private const float Bounce = 0.6f;      // how much of its speed the ball keeps when it bounces
+    private const float ThrowSpeed = 1400;  // how fast a throw sends it up
 
-    // For the self-test: the ball, and where the buttons were placed last.
-    internal Ball Ball => _ball;
-    internal Rectangle ThrowButton => _throw.Bounds;
-    internal Rectangle BackButton => _back.Bounds;
-    internal Rectangle NextBallButton => _next.Bounds;
-    internal Rectangle GoldenBallButton => _golden.Bounds;
-    internal bool GoldenBallOffered => _offered;
+    private readonly Button _throw = new(new ButtonLook(game.Font, 18, Background, Accent) { Shadow = true });
+    private readonly Button _back = new(new ButtonLook(game.Font, 16, Ink, Color.Blank));
 
-    /// <summary>A fresh round: the ball drops in from above.</summary>
-    public void Start() => _ball.Drop(_ball.Kind, 300);
+    private float _height = 300;   // how high the ball is above the floor
+    private float _speed;          // how fast it goes up; falling, it is negative
+    private int _throws = int.TryParse(game.Storage.Read("throws"), out int saved) ? saved : 0;
 
-    public void Update(in FrameInput input)
+    public void Update(float dt)
     {
         var safe = Screen.SafeArea;
         if (_back.Update(new Rectangle(safe.X + 12, safe.Y + 12, 88, 44)) || IsKeyPressed(KeyboardKey.Escape))
         {
-            _sounds.Play(Sfx.Tap);
-            _onBack();
+            game.PlaySound("tap.wav", 0.5f);
+            Back();
             return;
         }
-        if (_next.Update(NextBounds()))
+
+        if (_throw.Update(new Rectangle(Middle - 90, Floor + 40, 180, 52)) || IsKeyPressed(KeyboardKey.Space))
         {
-            _sounds.Play(Sfx.Tap);
-            _ball.Drop(Balls.After(_ball.Kind), 300);
-        }
-        var throwBounds = new Rectangle(Middle - 90, Floor() + 40, 180, 52);
-        if (_throw.Update(throwBounds) || IsKeyPressed(KeyboardKey.Space))
-        {
-            _ball.Throw();
-            _stats.AddThrow();
-            _sounds.Play(Sfx.Throw);
-            _haptics.Play(Haptic.Tap);
+            _speed = ThrowSpeed;
+            _throws++;
+            game.Storage.Write("throws", _throws.ToString());
+            game.PlaySound("throw.wav", 0.6f);
+            game.Haptics.Play(Haptic.Tap);
         }
 
-        // The golden ball comes once its ad has been watched to the end; closed early, the ad gives nothing. It is
-        // offered while an ad is ready to show, and the ball in play isn't golden already. Asked last of the controls,
-        // as it comes and goes: the others are told apart by the order they are asked in.
-        if (_watching is { IsCompleted: true } watched)
+        // The ball falls faster and faster. At the floor it bounces back up with some of the speed it hit it with,
+        // until that is too little to bounce, and it rests.
+        float falling = -_speed;
+        _speed -= Gravity * dt;
+        _height += _speed * dt;
+        if (_height <= 0)
         {
-            if (watched.IsCompletedSuccessfully && watched.Result)
+            _height = 0;
+            _speed = falling * Bounce > 60 ? falling * Bounce : 0;
+            if (falling > 0)
             {
-                _ball.Drop(Balls.Golden, 300);
-                _haptics.Play(Haptic.Success);
+                // The harder it lands, the louder; a firm landing is felt too.
+                float hard = MathF.Min(1, falling / 1400);
+                game.PlaySound("bounce.wav", 0.9f * hard);
+                if (hard > 0.1f) game.Haptics.Play(Haptic.Impact, hard);
             }
-            _watching = null;
-        }
-        _offered = _ads.RewardReady && _watching == null && _ball.Kind != Balls.Golden;
-        if (_offered && _golden.Update(GoldenBounds()))
-        {
-            _sounds.Play(Sfx.Tap);
-            _watching = _ads.ShowRewarded();
-        }
-
-        // A landing sounds louder the harder it is, and higher the smaller the ball; a firm one is felt too.
-        float landed = _ball.Step(input.Dt);
-        if (landed > 0)
-        {
-            float hard = MathF.Min(1, landed / 1400);
-            _sounds.Play(Sfx.Bounce, hard, pitch: 28 / _ball.Kind.Radius);
-            if (hard > 0.1f) _haptics.Play(Haptic.Impact, hard);
         }
     }
 
     public void Draw()
     {
-        ClearBackground(Theme.Ground);
+        ClearBackground(Background);
         var safe = Screen.SafeArea;
-        float floor = Floor();
-        var kind = _ball.Kind;
 
-        // The floor, the ball's shadow (smaller and fainter the higher the ball is) and the ball.
-        DrawLineEx(new Vector2(safe.X + 24, floor), new Vector2(safe.X + safe.Width - 24, floor), 2, Colors.WithAlpha(Theme.Ink, 0.2f));
-        float near = 1f - Math.Clamp(_ball.Height / 500f, 0f, 0.8f);
-        DrawEllipse((int)Middle, (int)floor, kind.Radius * near, 5 * near, Colors.WithAlpha(Color.Black, 0.45f * near));
-        DrawCircleV(new Vector2(Middle, floor - (kind.Radius + _ball.Height)), kind.Radius, kind.Color);
+        // The floor, the ball's shadow (smaller and fainter the higher the ball is), and the ball.
+        DrawLineEx(new Vector2(safe.X + 24, Floor), new Vector2(safe.X + safe.Width - 24, Floor), 2, Colors.WithAlpha(Ink, 0.2f));
+        float near = 1f - Math.Clamp(_height / 500f, 0f, 0.8f);
+        DrawEllipse((int)Middle, (int)Floor, BallSize * near, 5 * near, Colors.WithAlpha(Color.Black, 0.45f * near));
+        DrawCircleV(new Vector2(Middle, Floor - BallSize - _height), BallSize, Accent);
 
         _throw.Draw("Throw");
         _back.Draw("Back");
-        _next.Draw(kind.Name);
-        if (_offered) _golden.Draw(GoldenLabel);
-        Theme.Text(_stats.Summary, 15, Middle, _throw.Bounds.Y + _throw.Bounds.Height + 16, Colors.WithAlpha(Theme.Ink, 0.6f));
+        string count = _throws == 1 ? "Thrown once" : $"Thrown {_throws} times";
+        Text.DrawCentred(game.Font, 15, count, Middle, _throw.Bounds.Y + _throw.Bounds.Height + 16, Colors.WithAlpha(Ink, 0.6f));
     }
 
-    private const string GoldenLabel = "Watch an ad: golden ball";
+    /// <summary>Back to the title: the Back button, Escape, and Android's back button.</summary>
+    public bool Back()
+    {
+        game.Show(new TitleScene(game));
+        return true;
+    }
 
     /// <summary>The middle of the safe area, across: where the ball falls.</summary>
     private static float Middle => Screen.SafeArea.X + Screen.SafeArea.Width / 2;
 
-    /// <summary>The ball button, top right, as wide as the ball's name.</summary>
-    private Rectangle NextBounds()
-    {
-        var safe = Screen.SafeArea;
-        float width = Theme.Width(_ball.Kind.Name, Theme.Quiet.LabelSize) + 32;
-        return new Rectangle(safe.X + safe.Width - 12 - width, safe.Y + 12, width, 44);
-    }
-
-    /// <summary>The golden ball's offer, under the top row, in the middle.</summary>
-    private static Rectangle GoldenBounds()
-    {
-        float width = Theme.Width(GoldenLabel, Theme.Quiet.LabelSize) + 32;
-        return new Rectangle(Middle - width / 2, Screen.SafeArea.Y + 68, width, 44);
-    }
-
-    /// <summary>Where the floor is on screen: near the bottom of the safe area, with room under it for the button.</summary>
-    private static float Floor() => Screen.SafeArea.Y + Screen.SafeArea.Height - 170;
+    /// <summary>Where the floor is: near the bottom of the safe area, with room under it for the button.</summary>
+    private static float Floor => Screen.SafeArea.Y + Screen.SafeArea.Height - 170;
 }

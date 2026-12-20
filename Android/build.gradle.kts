@@ -1,5 +1,5 @@
 // The game's Android app: the web build in a web view, run by the engine's GameActivity (Engine/Platform/Android).
-// What is the game's own (its name, id, colours, ads) is in game.properties, next to this file.
+// What is the game's own (its name, id, colours) is in game.properties, next to this file.
 //
 //   gradlew installDebug       builds the app, web build and all, and puts it on the phone or emulator connected
 //   gradlew bundleRelease      the app for Google Play -> build/outputs/bundle/release/Game-release.aab
@@ -18,8 +18,6 @@ val game = Properties().apply { file("game.properties").reader(Charsets.UTF_8).u
 fun setting(name: String): String =
     game.getProperty(name)?.trim()?.takeIf { it.isNotEmpty() } ?: throw GradleException("game.properties has no $name")
 
-// -Pads=true (or false) builds with ads (or without) whatever game.properties says: to try them, or in CI.
-val ads = (providers.gradleProperty("ads").orNull ?: setting("ads")).toBoolean()
 /** The game's folder, the web build's project: this folder's parent. */
 val gameFolder: File = rootDir.parentFile
 val engine: File = gameFolder.resolve("Engine/Platform/Android")
@@ -50,12 +48,9 @@ android {
                 "landscape" -> "userLandscape"
                 else -> throw GradleException("game.properties: orientation is any, portrait or landscape, not $turn")
             },
-            "admobApp" to if (ads) setting("admobApp") else "",
         )
         resValue("color", "game_background", setting("background"))
         resValue("bool", "game_light_bar_icons", (setting("barIcons") == "light").toString())
-        resValue("string", "admob_banner", if (ads) setting("admobBanner") else "")
-        resValue("string", "admob_rewarded", if (ads) setting("admobRewarded") else "")
     }
 
     buildFeatures {
@@ -94,10 +89,6 @@ dependencies {
     implementation("androidx.activity:activity:1.13.0")
     implementation("androidx.core:core:1.19.1")
     implementation("androidx.webkit:webkit:1.18.0")
-    if (ads) {
-        implementation("com.google.android.gms:play-services-ads:25.5.0")
-        implementation("com.google.android.ump:user-messaging-platform:4.0.0")
-    }
 }
 
 /**
@@ -149,10 +140,9 @@ abstract class WebBuild : DefaultTask() {
 
 androidComponents {
     onVariants { variant ->
-        // The engine's Kotlin, with Google's ads or without (game.properties: ads).
+        // The engine's Kotlin.
         val kotlin = variant.sources.kotlin ?: variant.sources.java!!
         kotlin.addStaticSourceDirectory(engine.resolve("src").path)
-        kotlin.addStaticSourceDirectory(engine.resolve(if (ads) "ads" else "noads").path)
 
         val web = tasks.register<WebBuild>("webBuild" + variant.name.replaceFirstChar { it.uppercase() }) {
             gameDir.set(gameFolder)

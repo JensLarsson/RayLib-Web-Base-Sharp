@@ -3,9 +3,6 @@ bin/
 obj/
 *.binlog
 
-# The self-test's screenshots (dotnet run -- --selftest).
-shots/
-
 # Python's cache, left by serve-web.py, rename.py and Assets/Sounds/make.py.
 __pycache__/
 *.pyc

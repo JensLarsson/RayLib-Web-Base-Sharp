@@ -3,7 +3,6 @@ package engine.app
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.ApplicationInfo
-import android.content.res.Configuration
 import android.graphics.Color
 import android.media.AudioManager
 import android.net.Uri
@@ -46,7 +45,7 @@ internal const val TAG = "Game"
  *
  * Around the page, the app does what a page can't, through the [Bridge] (app.js on the page's side): it keeps the
  * game's storage, opens links in the phone's browser, reports the safe area and the keyboard, passes on the back
- * button, pauses the game in the background, and plays haptics and ads. The web view is as big as the screen, under
+ * button, pauses the game in the background, and plays haptics. The web view is as big as the screen, under
  * the system's bars and the camera's cut-out, and stays that size when the keyboard opens: the game keeps its
  * controls in the safe area and moves its fields out of the keyboard's way itself.
  *
@@ -60,7 +59,6 @@ open class GameActivity : ComponentActivity() {
 
     private lateinit var root: FrameLayout
     private lateinit var web: WebView
-    private lateinit var ads: Ads
     private var webGone = false
     /** What covers the screen's edges, in pixels: the system's bars and the camera's cut-out. */
     private var bars = Insets.NONE
@@ -99,7 +97,6 @@ open class GameActivity : ComponentActivity() {
         setContentView(root)
 
         bridge = Bridge()
-        ads = Ads(this, root, bridge) { sendInsets() }
         handleMessages()
         setUpWebView()
 
@@ -107,7 +104,6 @@ open class GameActivity : ComponentActivity() {
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
             bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             keyboard = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
-            ads.place(bars)
             sendInsets()
             WindowInsetsCompat.CONSUMED
         }
@@ -120,7 +116,6 @@ open class GameActivity : ComponentActivity() {
             }
         })
 
-        ads.start()
         web.loadUrl("https://$HOST/index.html")
     }
 
@@ -199,8 +194,7 @@ open class GameActivity : ComponentActivity() {
             answer.send(JSONObject()
                 .put("platform", "android")
                 .put("storage", kept)
-                .put("insets", insets())
-                .put("ads", ads.state()))
+                .put("insets", insets()))
         }
         bridge.handle("store") { data, _ ->
             val d = data as? JSONObject ?: return@handle
@@ -217,18 +211,15 @@ open class GameActivity : ComponentActivity() {
             controller.isAppearanceLightStatusBars = data == "dark"
             controller.isAppearanceLightNavigationBars = data == "dark"
         }
-        bridge.handle("banner") { data, _ -> ads.showBanner(data == true) }
-        bridge.handle("rewarded") { _, answer -> ads.showRewarded { earned -> answer.send(earned) } }
-        bridge.handle("privacy") { _, _ -> ads.showPrivacyChoices() }
     }
 
-    /** What covers the screen's edges, and the keyboard, in dp, as the page takes them: the bottom has the banner too. */
+    /** What covers the screen's edges, and the keyboard, in dp, as the page takes them. */
     private fun insets(): JSONObject {
         val density = resources.displayMetrics.density.toDouble()
         return JSONObject()
             .put("top", bars.top / density)
             .put("right", bars.right / density)
-            .put("bottom", (bars.bottom + ads.bannerHeight) / density)
+            .put("bottom", bars.bottom / density)
             .put("left", bars.left / density)
             .put("keyboard", keyboard / density)
     }
@@ -260,12 +251,11 @@ open class GameActivity : ComponentActivity() {
         })
     }
 
-    // The game is silent and still in the background, and under a full-screen ad, which pauses this too.
+    // The game is silent and still in the background.
     override fun onPause() {
         super.onPause()
         if (!::web.isInitialized || webGone) return
         bridge.send("pause", "background")
-        ads.pause()
         web.onPause()
     }
 
@@ -273,19 +263,10 @@ open class GameActivity : ComponentActivity() {
         super.onResume()
         if (!::web.isInitialized || webGone) return
         web.onResume()
-        ads.resume()
         bridge.send("resume", "background")
     }
 
-    // The manifest keeps the app running through a turn of the screen (configChanges), so the page carries on;
-    // only the banner is made again, at the new width.
-    override fun onConfigurationChanged(newConfig: Configuration) {
-        super.onConfigurationChanged(newConfig)
-        if (::ads.isInitialized) ads.resize()
-    }
-
     override fun onDestroy() {
-        if (::ads.isInitialized) ads.destroy()
         if (::web.isInitialized && !webGone) web.destroy()
         super.onDestroy()
     }

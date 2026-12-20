@@ -18,17 +18,6 @@ GAME_STATUS_BAR = light
 // Which ways the screen may turn: any, portrait or landscape.
 GAME_ORIENTATION = any
 
-// Ads from Google AdMob, in the app once Google's two Swift packages are added to the project (README.md, "Ads"); an
-// app without them has no ad code at all. The ids below are Google's test ads, which are safe to tap. Before a release,
-// make an AdMob account and put your own app id and ad units here.
-GAD_APPLICATION_IDENTIFIER = ca-app-pub-3940256099942544~1458002511
-GAME_ADMOB_BANNER = ca-app-pub-3940256099942544/2435281174
-GAME_ADMOB_REWARDED = ca-app-pub-3940256099942544/1712485313
-// For personalised ads, iOS asks the player whether the app may track them (App Tracking Transparency). Only with
-// this line, and the IDFA message set up in AdMob's Privacy & messaging, which then asks; without it nobody is asked,
-// and the ads are not personalised.
-// INFOPLIST_KEY_NSUserTrackingUsageDescription = Your data is used to show you ads that suit you better.
-
 
 // ---- made from the settings above ----------------------------------------------------------------------------
 

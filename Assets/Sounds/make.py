@@ -4,10 +4,9 @@
 tap.wav     a button pressed: a short, soft wooden click
 throw.wav   the ball thrown: a whoosh of air that rises and fades
 bounce.wav  the ball landing: a rubbery thock that drops in pitch; the game plays it louder for a harder landing
-            and higher for a smaller ball
 
 Each is mono, 16-bit, 44.1 kHz, peaking at -3 dB, with a short fade at the end so it never clicks. The noise is seeded,
-so running this again gives the same files. Replace them with your own sounds (WAV, OGG or MP3); see Sounds.cs.
+so running this again gives the same files. Replace them with your own sounds (WAV, OGG or MP3); see Game.PlaySound.
 """
 import math
 import os

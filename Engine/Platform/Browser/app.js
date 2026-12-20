@@ -2,7 +2,7 @@
 // Each app (Android/ and iOS/, run by Engine/Platform/Android and Engine/Platform/iOS) is a web view that shows this
 // same web build, with a channel between the page and the app for what a page can't do by itself: storage the phone
 // keeps, links opened in the phone's browser, the safe area around the notch and the system's bars, the phone's
-// keyboard, the back button, pausing, haptics and ads. In a browser the same calls do what a browser can.
+// keyboard, the back button, pausing and haptics. In a browser the same calls do what a browser can.
 //
 // The app sets the channel up as window.engineApp before the page's scripts run; in a browser there is none. Every
 // message, both ways, is JSON: { kind, id, data }. A request carries an id and comes back answered as
@@ -19,8 +19,7 @@ let platform = 'web';
 let kept = null;                // in the app: what it keeps for the game, by key
 let insets = [0, 0, 0, 0];      // the safe area's top, right, bottom and left insets, in dp
 let keyboard = null;            // in the app: how much its keyboard covers, in dp; null in a browser, where textinput.js measures it
-let ads = { available: false, rewardReady: false, privacyRequired: false };
-const paused = new Set();       // why the game is paused: 'page' (hidden), or what the app said ('background', 'ad')
+const paused = new Set();       // why the game is paused: 'page' (hidden), or what the app said ('background')
 const suspended = new Set();    // the AudioContexts this file suspended, to resume
 let probe = null;
 
@@ -29,7 +28,7 @@ export const inApp = channel !== undefined;
 
 /**
  * Before .NET starts. In the app, asks it what the game starts with: the platform, what it keeps for the game (read
- * as the game starts), the safe area and the ads. In a browser, reads the safe area from CSS.
+ * as the game starts) and the safe area. In a browser, reads the safe area from CSS.
  */
 export async function start() {
     if (inApp) {
@@ -38,7 +37,6 @@ export async function start() {
         platform = hello.platform ?? 'app';
         kept = new Map(Object.entries(hello.storage ?? {}));
         if (hello.insets) setInsets(hello.insets);
-        if (hello.ads) ads = hello.ads;
     } else {
         probeSafeArea();
     }
@@ -101,16 +99,12 @@ export const audio = {
     },
 };
 
-/** Engine.NativeApp, BrowserHaptics and BrowserAds. Outside the app, haptics and ads do nothing. */
+/** Engine.NativeApp and BrowserHaptics. Outside the app, haptics do nothing. */
 export const forDotnet = {
     platform: () => platform,
     post: (kind, json) => post(kind, json ? JSON.parse(json) : null),
     request: (kind, json) => request(kind, json ? JSON.parse(json) : null).then(answer => JSON.stringify(answer ?? null)),
     haptic: (kind, strength) => { if (inApp) post('haptic', { kind, strength }); },
-    ads: () => (ads.available ? 1 : 0) | (ads.rewardReady ? 2 : 0) | (ads.privacyRequired ? 4 : 0),
-    banner: show => { if (inApp) post('banner', show); },
-    rewarded: () => inApp ? request('rewarded').then(earned => earned === true) : Promise.resolve(false),
-    privacy: () => { if (inApp) post('privacy'); },
 };
 
 // ---- the channel ---------------------------------------------------------------------------------------
@@ -138,7 +132,6 @@ function receive(text) {
             break;
         }
         case 'insets': setInsets(m.data); break;
-        case 'ads': ads = m.data; break;
         case 'pause': pause(m.data ?? 'app'); break;
         case 'resume': resume(m.data ?? 'app'); break;
         case 'back': post('answer', back(), m.id); break;
@@ -157,7 +150,7 @@ function back() {
     }
 }
 
-/** The app's insets: what covers the screen's edges (bars, notch, a banner) and its keyboard, in dp. */
+/** The app's insets: what covers the screen's edges (bars, notch) and its keyboard, in dp. */
 function setInsets(i) {
     const next = [i.top, i.right, i.bottom, i.left];
     if (next.some((v, k) => v !== insets[k])) insets = next;
@@ -178,7 +171,7 @@ function probeSafeArea() {
 
 // ---- pausing -------------------------------------------------------------------------------------------
 
-/** Silences the game while it is out of sight: in a hidden tab, in the background, under a full-screen ad. */
+/** Silences the game while it is out of sight: in a hidden tab, or in the background. */
 function pause(why) {
     paused.add(why);
     for (const context of audioContexts()) {

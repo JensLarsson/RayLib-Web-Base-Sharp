@@ -7,7 +7,7 @@ import WebKit
 ///
 /// Around the page, the app does what a page can't, through the `Bridge` (app.js on the page's side): it keeps the
 /// game's storage, opens links in Safari, reports the safe area and the keyboard, pauses the game in the background,
-/// and plays haptics and ads. The web view is as big as the screen, under the status bar, the camera and the home
+/// and plays haptics. The web view is as big as the screen, under the status bar, the camera and the home
 /// indicator, and stays that size when the keyboard opens: the game keeps its controls in the safe area and moves its
 /// fields out of the keyboard's way itself.
 ///
@@ -18,8 +18,6 @@ class GameViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, 
     let bridge = Bridge()
 
     private var web: WKWebView!
-    private var ads: Ads!
-    private var appeared = false
     /// How much of the screen the keyboard covers, in points: the page's dp.
     private var keyboard: CGFloat = 0
     /// Light status bar text over a dark game (Game.xcconfig: GAME_STATUS_BAR); the game can change it as it goes.
@@ -65,7 +63,6 @@ class GameViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, 
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        ads = Ads(controller: self, bridge: bridge) { [weak self] in self?.sendInsets() }
         handleMessages()
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(keyboardChanged(_:)), name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
@@ -75,18 +72,10 @@ class GameViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, 
         web.load(URLRequest(url: Self.start))
     }
 
-    override func viewDidAppear(_ animated: Bool) {
-        super.viewDidAppear(animated)
-        if appeared { return }
-        appeared = true
-        // The consent form for ads, if one is needed, shows over the game: it needs the screen up first.
-        ads.start()
-    }
-
     /// The engine's message kinds (see app.js).
     private func handleMessages() {
         bridge.handle("hello") { [unowned self] _, answer in
-            answer(["platform": "ios", "storage": self.kept(), "insets": self.insets(), "ads": self.ads.state()])
+            answer(["platform": "ios", "storage": self.kept(), "insets": self.insets()])
         }
         bridge.handle("store") { [unowned self] data, _ in
             guard let d = data as? [String: Any], let key = d["key"] as? String, let value = d["value"] as? String else { return }
@@ -106,9 +95,6 @@ class GameViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, 
             self.lightStatusBar = (data as? String) != "dark"
             self.setNeedsStatusBarAppearanceUpdate()
         }
-        bridge.handle("banner") { [unowned self] data, _ in self.ads.showBanner(data as? Bool ?? false) }
-        bridge.handle("rewarded") { [unowned self] _, answer in self.ads.showRewarded { earned in answer(earned) } }
-        bridge.handle("privacy") { [unowned self] _, _ in self.ads.showPrivacyChoices() }
     }
 
     /// What the app keeps for the game: short text values by key, for as long as the app is installed.
@@ -118,13 +104,13 @@ class GameViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, 
 
     // ---- the safe area and the keyboard ---------------------------------------------------------------
 
-    /// What covers the screen's edges, and the keyboard, in points, which are the page's dp: the bottom has the banner too.
+    /// What covers the screen's edges, and the keyboard, in points, which are the page's dp.
     private func insets() -> [String: Any] {
         let i = view.safeAreaInsets
         return [
             "top": Double(i.top),
             "right": Double(i.right),
-            "bottom": Double(i.bottom + ads.bannerHeight),
+            "bottom": Double(i.bottom),
             "left": Double(i.left),
             "keyboard": Double(keyboard),
         ]
@@ -151,19 +137,13 @@ class GameViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, 
         sendInsets()
     }
 
-    override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
-        super.viewWillTransition(to: size, with: coordinator)
-        // A new banner for the new width, once the screen has turned.
-        coordinator.animate(alongsideTransition: nil) { [weak self] _ in self?.ads.resize() }
-    }
-
     override var preferredStatusBarStyle: UIStatusBarStyle {
         lightStatusBar ? .lightContent : .darkContent
     }
 
     // ---- the background -------------------------------------------------------------------------------
 
-    // The game is silent in the background; a full-screen ad pauses it too (Ads).
+    // The game is silent in the background.
     @objc private func enteredBackground() {
         bridge.send("pause", "background")
     }
@@ -220,7 +200,7 @@ class GameViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, 
     private static let scheme = "app"
     private static let start = URL(string: "app://game/index.html")!
     private static let storageKey = "GameStorage"
-    /// The game's background, Background in Assets.xcassets, as Theme.Ground and Web/index.html have it.
+    /// The game's background, Background in Assets.xcassets, as Web/index.html has it.
     private static let background = UIColor(named: "Background") ?? .black
 
     /// window.engineApp, as app.js takes it: postMessage to the app, and onmessage for what comes back.

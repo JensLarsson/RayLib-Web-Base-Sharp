@@ -30,7 +30,7 @@ public static class Screen
 
     /// <summary>
     /// How far in from each edge of the screen something covers it, in dp. On a phone that is the status bar, the
-    /// notch or camera hole, the home indicator or navigation buttons, and in the apps a banner ad while one shows.
+    /// notch or camera hole, and the home indicator or navigation buttons.
     /// Draw the background right out to the edges, under them, but keep what the player reads or presses inside
     /// <see cref="SafeArea"/>. Nothing covers a desktop window, unless --insets makes it look like a phone's screen.
     /// </summary>

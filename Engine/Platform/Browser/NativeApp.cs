@@ -5,7 +5,7 @@ namespace Engine;
 /// <summary>
 /// The Android or iOS app the page runs in, if it runs in one: Android/ and iOS/ each wrap this same web build in a web
 /// view, with a channel between the page and the app (app.js). The engine's own services already go through it:
-/// storage, links, haptics, ads, the back button and the safe area. A game reaches it for a native feature of its
+/// storage, links, haptics, the back button and the safe area. A game reaches it for a native feature of its
 /// own: a message kind that the app's Bridge handles (in Kotlin and in Swift, see Engine/README.md), sent from here.
 /// The browser build only; put the game's side of the feature behind an interface, as the engine's services are.
 /// </summary>

@@ -4,7 +4,7 @@
      subclass of GameActivity here instead. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- For the game's own servers, and the ads. The game itself is in the app and needs none. -->
+    <!-- For the game's own servers, if it talks to any. The game itself is in the app and needs none. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
@@ -14,11 +14,6 @@
         android:allowBackup="true"
         android:supportsRtl="true"
         android:enableOnBackInvokedCallback="true">
-
-        <!-- Google AdMob's id for the app (game.properties: admobApp), when it is built with ads. -->
-        <meta-data
-            android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="${admobApp}" />
 
         <!-- configChanges: a turn of the screen, a keyboard, dark mode and the like don't restart the app, as they
              would by default, which would start the game afresh. GameActivity handles them. -->

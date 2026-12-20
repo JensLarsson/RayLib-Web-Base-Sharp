@@ -9,7 +9,7 @@ From the name it sets:
   the apps' names       Android/game.properties and iOS/Game.xcconfig, and their ids' last part: com.example.cometcatcher
 
 It reads the current names from the project, so it can be run again to rename again. Engine/ is left alone.
-Colours are not changed: set them in Theme.cs and Web/index.html (README.md, "Make it yours"). An app id whose last
+Colours are not changed: set them in your scenes and Web/index.html (README.md, "Make it yours"). An app id whose last
 part isn't the one made from the old name was set by hand, and is left alone too: the stores never let it change.
 """
 import glob
@@ -20,7 +20,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # Names the namespace can't take: it would clash with the engine, raylib, or a type of the game's own.
-TAKEN = {"Engine", "Raylib", "Raylib_cs", "System", "Scenes"}
+TAKEN = {"Engine", "Raylib", "Raylib_cs", "System"}
 
 
 def read(path):

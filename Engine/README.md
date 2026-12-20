@@ -45,8 +45,8 @@ Everything is in one namespace, `Engine`; the folders are only for finding thing
    The host hands the game its pointer input, its storage, and the keyboard for text fields
    (`ITextInput`); a game without text fields can leave the keyboard alone. A game that opens web pages
    (`ILinks`) makes `DesktopLinks` or `BrowserLinks` itself, under the same `#if BROWSER`. So does one
-   with haptics (`BrowserHaptics` or `NoHaptics`) or ads (`BrowserAds` or `NoAds`): the browser's ask the
-   phone apps, and do nothing on a plain web page.
+   with haptics (`BrowserHaptics` or `NoHaptics`): the browser's asks the phone apps, and does nothing on
+   a plain web page.
 
 4. Give the web build a page, `Web/index.html`, with a `<canvas id="canvas">` and an element with
    `id="status"` (shown while loading and if a frame throws), that loads `./main.js` as a module under
@@ -58,7 +58,7 @@ Everything is in one namespace, `Engine`; the folders are only for finding thing
    `Web/index.html` is a working example.
 
 5. For the phone apps, copy RayLib-Web-Base's `Android/` and `iOS/` folders next to `Engine/`, and set
-   what is the game's own (its name, id, colours and ads) in `Android/game.properties` and
+   what is the game's own (its name, id and colours) in `Android/game.properties` and
    `iOS/Game.xcconfig`. Each app makes the web build itself and carries it inside; the app around it is
    the engine's (`Platform/Android`, `Platform/iOS`). RayLib-Web-Base's README says how to build them.
 
@@ -98,7 +98,6 @@ Platform/               running the game:
   ILinks.cs               opening a web address outside the game
   IHaptics.cs             the phone's haptics: a tap, a tick, an impact with a strength, success, a warning,
                           a failure; NoHaptics where there are none
-  IAds.cs                 a banner, rewarded ads, the player's choices about ads; NoAds where there are none
   FrameSynchronizationContext.cs   where async code resumes: on the game's thread, at the next frame
   Desktop/                DesktopHost (window, loop, --size, --insets), DesktopPointer (mouse + pen samples),
                           WindowsInk (pen pressure and tilt from WM_POINTER), FileStorage (a file per key),
@@ -109,14 +108,12 @@ Platform/               running the game:
                           invisible input element on the page for each text field), app.js (the phone apps'
                           channel, and what a browser does without them), BrowserStorage (localStorage, or
                           the app's), BrowserLinks (a new tab, or the phone's browser), BrowserAudioGate
-                          (sound once the page has been tapped), BrowserHaptics and BrowserAds (the apps'),
+                          (sound once the page has been tapped), BrowserHaptics (the apps'),
                           NativeApp (a game's own messages to the apps)
   Android/                the Android app around the web build: GameActivity (the web view, edge to edge;
                           storage, insets, keyboard, back, pausing), Bridge (the channel to app.js), WebFiles
-                          (the build, served from the app), Haptics; ads/ and noads/ (Ads, with Google's
-                          AdMob or without)
-  iOS/                    the same for iOS: GameViewController, Bridge, WebFiles, Haptics, Ads (AdMob when
-                          Google's packages are added, none without)
+                          (the build, served from the app), Haptics
+  iOS/                    the same for iOS: GameViewController, Bridge, WebFiles, Haptics
 TextFields/             text fields, of one line or of a paragraph wrapped over several:
   TextEditor.cs           the text and the selection, edits by character and by word, undo; no drawing
   TextField.cs            the field: caret and selection by pointer, its menu, scrolling, drawing
@@ -124,7 +121,7 @@ TextFields/             text fields, of one line or of a paragraph wrapped over 
   TextFieldGroup.cs       Tab, Shift+Tab and Enter between the fields of a form
 Graphics/               drawing:
   Screen.cs               the screen's size, its density, and the dp versions of raylib's pixel calls
-  Typeface.cs, Text.cs    TrueType text sized as CSS sizes it, crisp at small sizes, wrapped and balanced
+  Typeface.cs, Text.cs    TrueType text sized as CSS sizes it, crisp at small sizes, centred, wrapped and balanced
   Shapes.cs               rounded rectangles, soft shadows, rotated rectangles, triangles, smooth circles and arcs
   Colors.cs               alpha, lighter, darker, and the opaque colour of a translucent one over a ground
   AreaFilter.cs           shows a texture smaller than its pixels without blurring it; builds mipmaps
@@ -132,6 +129,7 @@ Graphics/               drawing:
 Controls.cs             immediate-mode controls: fire on release, only if the press began on them;
                           Covered keeps them still under an open menu; Drag for sliders; no hover after a
                           finger lifts
+Button.cs               a push button: placed and read in Update, drawn in Draw; ButtonLook for its font and colours
 Easing.cs               easing curves, and CSS cubic-bezier
 Cue.cs                  a moment in an animation, fired once as its clock passes a mark
 Geometry.cs             projection onto a line, distance to a segment, where two lines cross
@@ -165,13 +163,13 @@ Audio.cs                the audio device and its clips: sounds decoded from a fi
   controls see it. A game that draws its own cursor sets `HostOptions.HideCursor` and draws it at
   `Cursor` while `HasCursor`: while a pen or mouse is over the window, hovering or pressed. Touch has
   no cursor.
-- **The safe area**: on a phone the game fills the screen, and the status bar, the camera, the gesture
-  bar and a banner cover its edges. `Screen.Insets` says how far, and `Screen.SafeArea` is the rest:
+- **The safe area**: on a phone the game fills the screen, and the status bar, the camera and the
+  gesture bar cover its edges. `Screen.Insets` says how far, and `Screen.SafeArea` is the rest:
   lay controls and text out in it, and let the background fill the screen. A plain web page gets the
   browser's `env(safe-area-inset-*)`; the desktop has none, unless `--insets` (or `DesktopHost.SetInsets`
   in a test) makes some, and shades them.
 - **The phone apps** run the browser build in the phone's web view. `app.js` is their channel on the
-  page's side: storage, links, haptics and ads go to the app through it, and the insets, the
+  page's side: storage, links and haptics go to the app through it, and the insets, the
   keyboard's height, pausing and Android's back button come from it. A game's own native feature is a
   message kind: `NativeApp.Post(kind, json)`, or `await NativeApp.Request(kind, json)` for an answer,
   handled in the app with `bridge.handle(kind)`. Each message is JSON, `{ kind, id, data }`.

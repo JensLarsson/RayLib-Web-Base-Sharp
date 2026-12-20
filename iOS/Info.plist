@@ -22,20 +22,5 @@
 	<false/>
 	<key>GameStatusBar</key>
 	<string>$(GAME_STATUS_BAR)</string>
-	<!-- Ads (Ads.swift): Google's SDK reads its app id from here; the ad units are the game's. -->
-	<key>GADApplicationIdentifier</key>
-	<string>$(GAD_APPLICATION_IDENTIFIER)</string>
-	<key>GameAdMobBanner</key>
-	<string>$(GAME_ADMOB_BANNER)</string>
-	<key>GameAdMobRewarded</key>
-	<string>$(GAME_ADMOB_REWARDED)</string>
-	<!-- The ad networks allowed to measure installs from the ads: Google's. AdMob's guide lists more, for other buyers. -->
-	<key>SKAdNetworkItems</key>
-	<array>
-		<dict>
-			<key>SKAdNetworkIdentifier</key>
-			<string>cstr6suwn9.skadnetwork</string>
-		</dict>
-	</array>
 </dict>
 </plist>

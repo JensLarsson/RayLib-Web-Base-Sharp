@@ -17,9 +17,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Bricolage Grotesque (SIL Open Font License, see Assets/Fonts/OFL-BricolageGrotesque.txt), for the sample's text. -->
+    <!-- Bricolage Grotesque (SIL Open Font License, see Assets/Fonts/OFL-BricolageGrotesque.txt): Game.Font. -->
     <EmbeddedResource Include="Assets/Fonts/*.ttf" />
-    <!-- The sounds (made by Assets/Sounds/make.py), read by name as sounds/<file> (Sounds.cs). WAV, OGG or MP3. -->
+    <!-- The sounds, each loaded as the game starts and played by its file's name: Game.PlaySound. WAV, OGG or MP3. -->
     <EmbeddedResource Include="Assets/Sounds/*.wav;Assets/Sounds/*.ogg;Assets/Sounds/*.mp3" LogicalName="sounds/%(Filename)%(Extension)" />
   </ItemGroup>
 

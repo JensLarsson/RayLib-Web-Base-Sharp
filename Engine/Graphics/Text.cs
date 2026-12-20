@@ -32,6 +32,10 @@ public static class Text
         else DrawTracked(f, s, at, spacing * d, c, d);
     }
 
+    /// <summary>Draws <paramref name="s"/> centred on <paramref name="cx"/>, with its line box's top at <paramref name="y"/>.</summary>
+    public static void DrawCentred(Typeface face, float size, string s, float cx, float y, Color c) =>
+        Draw(face, size, s, cx - Width(face, size, s) / 2, y, c);
+
     /// <summary>
     /// A word-wrapped paragraph, at most <paramref name="maxLines"/> lines, the last one cut short with an
     /// ellipsis if the text goes on. Returns the height used. <paramref name="balance"/> evens out the line
